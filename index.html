@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NestFinder - DU North Campus PG Directory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f8fc;
+        }
+        .hero-section {
+            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('https://placehold.co/1920x1080/4a90e2/ffffff?text=DU+North+Campus&font=inter');
+            background-size: cover;
+            background-position: center;
+        }
+        .modal {
+            transition: opacity 0.25s ease;
+        }
+        .modal-content {
+            transition: transform 0.25s ease;
+        }
+        .verified-badge {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background-color: #10B981;
+            color: white;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .amenity-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background-color: #edf2f7;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .filter-section {
+            scrollbar-width: thin;
+            scrollbar-color: #9ca3af #e5e7eb;
+        }
+        .filter-section::-webkit-scrollbar { width: 6px; }
+        .filter-section::-webkit-scrollbar-track { background: #e5e7eb; }
+        .filter-section::-webkit-scrollbar-thumb {
+            background-color: #9ca3af;
+            border-radius: 10px;
+            border: 3px solid #e5e7eb;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            color: white;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+        .toast.show { opacity: 1; bottom: 40px; }
+        .toast.success { background-color: #28a745; }
+        .toast.error { background-color: #dc3545; }
+        .toast.info { background-color: #17a2b8; }
+
+        .filter-dropdown .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: white;
+            min-width: 100%;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.1);
+            z-index: 10;
+            border-radius: 8px;
+            padding: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+        }
+        .filter-dropdown.open .dropdown-content { display: block; }
+        .card-amenity-tag {
+            background-color: #e2e8f0;
+            color: #4a5568;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        .pagination-btn {
+            padding: 8px 14px;
+            border: 1px solid #d1d5db;
+            background-color: white;
+            color: #374151;
+            border-radius: 6px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .pagination-btn:hover {
+            background-color: #f3f4f6;
+        }
+        .pagination-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #4f46e5, #3b82f6);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <a href="#" class="logo-container text-3xl font-extrabold text-blue-600">
+                        <div class="logo-icon"><i class="fa-solid fa-house-user text-base"></i></div>
+                        <span>NestFinder</span>
+                    </a>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#home" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Home</a>
+                        <a href="#listings-section" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Listings</a>
+                        <a href="https://forms.gle/WSE8YL8fNCAwKXxQ7" target="_blank" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">Rank PGs</a>
+                        <a href="#about" class="text-gray-600 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition-colors">About</a>
+                    </div>
+                </div>
+                <a href="#" id="add-pg-btn-desktop" class="hidden md:block bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-transform hover:scale-105">Add Your PG</a>
+                <div class="-mr-2 flex md:hidden">
+                    <button type="button" id="mobile-menu-button" class="bg-gray-100 inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-white hover:bg-blue-500 focus:outline-none">
+                        <span class="sr-only">Open main menu</span>
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#home" class="text-gray-700 hover:bg-blue-500 hover:text-white block px-3 py-2 rounded-md text-base font-medium">Home</a>
+                <a href="#listings-section" class="text-gray-700 hover:bg-blue-500 hover:text-white block px-3 py-2 rounded-md text-base font-medium">Listings</a>
+                <a href="https://forms.gle/WSE8YL8fNCAwKXxQ7" target="_blank" class="text-gray-700 hover:bg-blue-500 hover:text-white block px-3 py-2 rounded-md text-base font-medium">Rank PGs</a>
+                <a href="#about" class="text-gray-700 hover:bg-blue-500 hover:text-white block px-3 py-2 rounded-md text-base font-medium">About</a>
+                <a href="#" id="add-pg-btn-mobile" class="bg-blue-600 text-white block px-4 py-2 rounded-md text-base font-medium hover:bg-blue-700 mt-2">Add Your PG</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="home">
+        <!-- Hero Section -->
+        <section class="hero-section text-white py-24 md:py-40">
+            <div class="container mx-auto px-4 text-center">
+                <h1 class="text-4xl md:text-6xl font-extrabold mb-4 leading-tight">Your Home Away From Home. Found.</h1>
+                <p class="text-lg md:text-xl mb-8 max-w-2xl mx-auto">The most comprehensive, student-verified PG directory for DU North Campus.</p>
+                <div class="max-w-md mx-auto">
+                     <a href="#listings-section" class="w-full inline-block bg-blue-600 text-white p-4 rounded-lg font-bold text-lg hover:bg-blue-700 transition duration-300 transform hover:scale-105 shadow-lg">Start Exploring PGs</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area: Listings -->
+        <section id="listings-section" class="py-20 bg-gray-50">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col lg:flex-row gap-8">
+
+                    <!-- Filters Sidebar -->
+                    <aside class="lg:w-1/4">
+                        <div class="bg-white p-6 rounded-lg shadow-lg sticky top-24">
+                            <h3 class="text-2xl font-bold mb-6">Filter Results</h3>
+                            <div class="space-y-6 max-h-[70vh] overflow-y-auto filter-section pr-2">
+                                <!-- Budget Filter -->
+                                <div>
+                                    <label for="budget-range" class="font-semibold block mb-2">Max Budget: <span id="budget-value" class="text-blue-600 font-bold">₹18000</span></label>
+                                    <input type="range" id="budget-range" min="5000" max="30000" value="18000" step="1000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                                </div>
+                                <!-- Location Filter Dropdown -->
+                                <div class="filter-dropdown relative" id="location-dropdown">
+                                    <h4 class="font-semibold mb-2">Location</h4>
+                                    <button class="dropdown-toggle w-full bg-gray-100 border border-gray-200 text-left px-4 py-2 rounded-lg flex justify-between items-center">
+                                        <span class="dropdown-label">All Locations</span>
+                                        <i class="fas fa-chevron-down text-sm"></i>
+                                    </button>
+                                    <div class="dropdown-content mt-1">
+                                        <label class="block px-2 py-1"><input type="checkbox" id="location-select-all" class="mr-2"> Select All</label>
+                                        <div id="location-filters-list"></div>
+                                    </div>
+                                </div>
+                                <!-- Amenities Filter Dropdown -->
+                                <div class="filter-dropdown relative" id="amenities-dropdown">
+                                    <h4 class="font-semibold mb-2">Amenities</h4>
+                                    <button class="dropdown-toggle w-full bg-gray-100 border border-gray-200 text-left px-4 py-2 rounded-lg flex justify-between items-center">
+                                        <span class="dropdown-label">Any Amenities</span>
+                                        <i class="fas fa-chevron-down text-sm"></i>
+                                    </button>
+                                    <div class="dropdown-content mt-1">
+                                        <label class="block px-2 py-1"><input type="checkbox" id="amenities-select-all" class="mr-2"> Select All</label>
+                                        <div id="amenities-filters-list"></div>
+                                    </div>
+                                </div>
+                                <!-- PG Type Filter -->
+                                <div>
+                                    <h4 class="font-semibold mb-2">PG Type</h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label><input type="radio" name="pg-type" value="" class="sr-only peer" checked><span class="peer-checked:bg-blue-600 peer-checked:text-white text-sm font-semibold px-3 py-1.5 rounded-full border cursor-pointer transition">All</span></label>
+                                        <label><input type="radio" name="pg-type" value="Boys" class="sr-only peer"><span class="peer-checked:bg-blue-600 peer-checked:text-white text-sm font-semibold px-3 py-1.5 rounded-full border cursor-pointer transition">Boys</span></label>
+                                        <label><input type="radio" name="pg-type" value="Girls" class="sr-only peer"><span class="peer-checked:bg-blue-600 peer-checked:text-white text-sm font-semibold px-3 py-1.5 rounded-full border cursor-pointer transition">Girls</span></label>
+                                        <label><input type="radio" name="pg-type" value="Coed" class="sr-only peer"><span class="peer-checked:bg-blue-600 peer-checked:text-white text-sm font-semibold px-3 py-1.5 rounded-full border cursor-pointer transition">Co-ed</span></label>
+                                    </div>
+                                </div>
+                                <!-- Occupancy Filter -->
+                                <div id="occupancy-filters">
+                                    <h4 class="font-semibold mb-2">Occupancy</h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="block"><input type="checkbox" value="single" class="mr-2"> Single</label>
+                                        <label class="block"><input type="checkbox" value="double" class="mr-2"> Double</label>
+                                        <label class="block"><input type="checkbox" value="triple" class="mr-2"> Triple</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6 flex flex-col space-y-2">
+                                <button id="apply-filters-btn" class="w-full bg-blue-600 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-transform hover:scale-105">Apply Filters</button>
+                                <button id="reset-filters-btn" class="w-full bg-gray-200 text-gray-700 py-2.5 rounded-lg font-semibold hover:bg-gray-300">Reset</button>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- Listings Grid -->
+                    <div class="lg:w-3/4">
+                        <div class="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4">
+                            <h2 class="text-2xl font-bold text-gray-800">Showing <span id="results-count">0</span> PGs</h2>
+                            <select id="sort-by" class="border border-gray-300 rounded-md p-2 w-full sm:w-auto">
+                                <option value="rating_desc">Rating: High to Low</option>
+                                <option value="price_asc">Price: Low to High</option>
+                                <option value="price_desc">Price: High to Low</option>
+                            </select>
+                        </div>
+                        <div id="pg-listings-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 min-h-[500px]">
+                            <!-- PG Cards will be injected here -->
+                        </div>
+                        <div id="pagination-controls" class="mt-8 flex justify-center items-center gap-2">
+                            <!-- Pagination buttons injected here -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="py-20 bg-white">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                <h2 class="text-3xl font-bold mb-4">About NestFinder</h2>
+                <p class="max-w-3xl mx-auto text-gray-600">
+                    Founded by DU alumni, NestFinder is the university’s first and only dedicated PG directory for North Campus students. Our mission is to provide reliable listings and peer reviews to help you make an informed housing choice. We've meticulously mapped the area to consolidate hundreds of verified PG listings, optimizing your search with powerful filters and thousands of peer-generated reviews.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-4 text-center">
+            <div class="logo-container inline-flex text-xl font-bold">
+                 <div class="logo-icon bg-white text-blue-600"><i class="fa-solid fa-house-user text-sm"></i></div>
+                 <span>NestFinder</span>
+            </div>
+            <p class="mt-2 text-sm text-gray-400">Founders: Aditya C & Harshit Sharma</p>
+            <p class="mt-2 text-sm text-gray-400">&copy; 2025 NestFinder. All Rights Reserved.</p>
+            <a href="https://forms.gle/WSE8YL8fNCAwKXxQ7" target="_blank" class="mt-4 inline-block text-blue-300 hover:text-blue-200 text-sm">Help the Community: Rank PGs in North Campus</a>
+        </div>
+    </footer>
+
+    <!-- PG Details Modal -->
+    <div id="pg-details-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center opacity-0 pointer-events-none">
+        <div id="pg-modal-content" class="modal-content bg-white rounded-lg shadow-xl w-11/12 md:w-3/4 lg:w-2/3 max-w-4xl h-5/6 relative transform scale-95">
+            <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl z-10">&times;</button>
+            <div class="overflow-y-auto h-full rounded-lg">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Review Form Modal -->
+    <div id="review-modal" class="modal fixed inset-0 bg-black bg-opacity-60 z-[60] flex items-center justify-center opacity-0 pointer-events-none">
+        <div id="review-modal-content" class="modal-content bg-white rounded-lg shadow-xl p-8 w-11/12 md:w-1/2 max-w-lg relative transform scale-95">
+             <button id="close-review-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+             <h2 class="text-2xl font-bold mb-4">Write a Review for <span id="review-pg-name" class="text-blue-600"></span></h2>
+             <form id="review-form">
+                 <div class="mb-4">
+                     <label for="reviewer-name" class="block text-sm font-medium text-gray-700">Your Name</label>
+                     <input type="text" id="reviewer-name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                 </div>
+                 <div class="mb-4">
+                     <label class="block text-sm font-medium text-gray-700">Overall Rating</label>
+                     <div class="flex items-center mt-1" id="star-rating">
+                         <!-- Stars will be injected by JS -->
+                     </div>
+                     <input type="hidden" id="rating-value" value="0">
+                 </div>
+                 <div class="mb-4">
+                     <label for="review-comment" class="block text-sm font-medium text-gray-700">Your Review</label>
+                     <textarea id="review-comment" rows="4" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500" required></textarea>
+                 </div>
+                 <button type="submit" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md font-semibold hover:bg-blue-700">Submit Review</button>
+             </form>
+        </div>
+    </div>
+
+    <!-- Add PG Form Modal -->
+    <div id="add-pg-modal" class="modal fixed inset-0 bg-black bg-opacity-60 z-[60] flex items-center justify-center opacity-0 pointer-events-none">
+        <div id="add-pg-modal-content" class="modal-content bg-white rounded-lg shadow-xl p-8 w-11/12 md:w-2/3 max-w-3xl relative transform scale-95 max-h-[90vh]">
+            <button id="close-add-pg-modal-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl z-10">&times;</button>
+            <h2 class="text-2xl font-bold mb-6">Add a New PG</h2>
+            <form id="add-pg-form" class="overflow-y-auto max-h-[calc(90vh-100px)] pr-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- PG Name -->
+                    <div>
+                        <label for="pg-name" class="block text-sm font-medium text-gray-700">PG Name</label>
+                        <input type="text" id="pg-name" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" required>
+                    </div>
+                    <!-- Location -->
+                    <div>
+                        <label for="pg-location" class="block text-sm font-medium text-gray-700">Location</label>
+                        <input type="text" id="pg-location" placeholder="e.g., Kamla Nagar" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3" required>
+                    </div>
+                    <!-- PG Type -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700">PG For</label>
+                        <div class="flex space-x-4 mt-2">
+                            <label><input type="radio" name="add-pg-type" value="Boys" class="mr-1" checked> Boys</label>
+                            <label><input type="radio" name="add-pg-type" value="Girls" class="mr-1"> Girls</label>
+                             <label><input type="radio" name="add-pg-type" value="Coed" class="mr-1"> Co-ed</label>
+                        </div>
+                    </div>
+                    <!-- Pricing -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pricing (per month)</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label for="price-single" class="block text-xs text-gray-500">Single Sharing</label>
+                                <input type="number" id="price-single" placeholder="e.g., 20000" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                            </div>
+                            <div>
+                                <label for="price-double" class="block text-xs text-gray-500">Double Sharing</label>
+                                <input type="number" id="price-double" placeholder="e.g., 15000" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                            </div>
+                            <div>
+                                <label for="price-triple" class="block text-xs text-gray-500">Triple Sharing</label>
+                                <input type="number" id="price-triple" placeholder="e.g., 12000" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3">
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Amenities -->
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Amenities</label>
+                        <div id="add-pg-amenities-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <!-- Amenity checkboxes injected by JS -->
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="mt-8 w-full bg-blue-600 text-white py-2 px-4 rounded-md font-semibold hover:bg-blue-700">Submit PG</button>
+            </form>
+        </div>
+    </div>
+
+
+    <script type="module">
+        function getInitialData() {
+            const csvData = `name,lower range,higher range,area,boys/girls,description
+"Zolo Sun N Sand PG/Paying Guest",7050,15698,Dwarka,Coed,"A professionally managed PG offering modern amenities like TV, Power Backup, and Wi-Fi. It provides single and double occupancy types and is located near the local market (Ramphal Chowk) and major commercial/educational hubs."
+"Zolo Saber PG/Paying Guest",7533,14554,Laxmi Nagar,Coed,"A professionally managed PG offering modern amenities like Power Backup, Wi-Fi, and TV. It provides single and double occupancy types and is located near Karkardooma Court Metro and major commercial/educational hubs. Food charge is extra."
+"Shree Durga PG/Paying Guest",6000,10000,Greater Kailash 1,Coed,"A professionally managed PG home with a clean and hygienic environment. It offers modern amenities including Food, Power Backup, Wi-Fi, and TV. It provides single occupancy types and is located near major commercial/educational hubs."
+"NYC Accommodations for BOYS PG/Paying Guest",6000,12000,Dwarka Mor,Boys,"A professionally managed PG with no time restrictions where self-cooking is allowed. It offers amenities like Power Backup, Wi-Fi, and TV, with double and triple occupancy rooms. It's located near Dwarka Mor Metro Station (Blue Line) and major commercial/educational hubs."
+"Shri Charan Niwas Girls PG/Paying Guest",17100,18200,"Jawahar Nagar",Girls,"A professionally managed PG home offering modern amenities like TV, AC, food, power backup, and Wi-Fi. It provides single and double occupancy rooms and is located near major commercial and educational hubs."
+"White House PG/Paying Guest",11700,16900,"Jawahar Nagar",Coed,"A fully sanitized building with separate accommodations for girls and boys. It is a professionally managed PG offering amenities such as AC, homemade food, laundry service, power backup, and Wi-Fi."
+"Girls PG/Paying Guest",12400,14300,"University Enclave",Girls,"Professionally managed PG home located in a safe neighborhood. It offers modern amenities including food and Wi-Fi, with single, double, and triple occupancy options available."
+"Modern Girls PG/Paying Guest",5200,10400,"Vijay Nagar",Girls,"A modern and spacious PG home close to major educational and commercial hubs. It provides amenities like AC, power backup, and Wi-Fi, with single, double, triple, and four-sharing rooms."
+"Shree Durga PG for Girls/Paying Guest",8500,16900,"Kamla Nagar",Girls,"A modern and spacious PG home close to major educational and commercial hubs. It provides amenities like AC, food, power backup, and Wi-Fi, with single, double, and triple occupancy options available."
+"Sai Kripa PG/Paying Guest",9100,11100,"Malka Ganj",Girls,"This PG has single, double, and triple occupancy rooms. It is a professionally managed PG offering amenities such as AC, food, laundry service, power backup, and Wi-Fi."
+"Shri Balaji PG/Paying Guest",8500,8500,"Mukherjee Nagar",Boys,"There are twin sharing rooms available for all types of tenants."
+"Dahiya PG/Paying Guest",10400,10400,"Kalyan Vihar",Boys,"This PG has triple occupancy rooms for students."
+"Sahney PG/Paying Guest",13000,13000,"Shadipur",Boys,"The property features single room types for males."
+"Apurva PG/Paying Guest",18900,18900,"GTB Nagar",Girls,"This PG has triple rooms and is a 17-year-old residence."
+"Apurva PG/Paying Guest",18900,18900,"Mukherjee Nagar",Girls,"Provides various amenities including in-house food."
+"Gauri PG/Paying Guest",13000,13000,"GTB Nagar",Girls,"A good option for females, this PG has triple occupancy rooms."
+"RK Jain PG/Paying Guest",7800,7800,"Mukherjee Nagar",Boys,"This PG has single rooms and has been in operation for 17 years."`;
+
+            function inferAmenities(description) {
+                const amenities = [];
+                if (!description) return amenities;
+                const lowerDesc = description.toLowerCase();
+                if (lowerDesc.includes('ac') || lowerDesc.includes('air conditioned')) amenities.push('ac');
+                if (lowerDesc.includes('wi-fi') || lowerDesc.includes('wifi')) amenities.push('wifi');
+                if (lowerDesc.includes('food') || lowerDesc.includes('meals')) amenities.push('food');
+                if (lowerDesc.includes('laundry')) amenities.push('laundry');
+                if (lowerDesc.includes('power backup')) amenities.push('power_backup');
+                if (lowerDesc.includes('geyser')) amenities.push('geyser');
+                if (lowerDesc.includes('housekeeping') || lowerDesc.includes('cleaning')) amenities.push('housekeeping');
+                if (lowerDesc.includes('parking')) amenities.push('parking');
+                if (lowerDesc.includes('cooler')) amenities.push('cooler');
+                return [...new Set(amenities)];
+            }
+            
+            function parseCSV(csvString) {
+                const result = [];
+                const lines = csvString.trim().split('\n');
+                if (lines.length < 2) return [];
+                const headers = lines[0].split(',').map(h => h.trim());
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i]) continue;
+                    const obj = {};
+                    const currentline = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+                    if (currentline.length === headers.length) {
+                        for (let j = 0; j < headers.length; j++) {
+                            obj[headers[j]] = currentline[j].replace(/"/g, '').trim();
+                        }
+                        const price = {};
+                        const lower = parseInt(obj['lower range']);
+                        const higher = parseInt(obj['higher range']);
+                        if (lower && higher) {
+                            if (lower === higher) {
+                                if(obj.description.toLowerCase().includes('single')) price.single = lower;
+                                else if(obj.description.toLowerCase().includes('triple')) price.triple = lower;
+                                else price.double = lower;
+                            } else {
+                                price.double = lower;
+                                price.single = higher;
+                            }
+                            if(obj.description.toLowerCase().includes('triple')){
+                                if(!price.double) price.double = lower;
+                                price.triple = Math.round((lower * 0.85) / 100) * 100;
+                            }
+                        }
+                        result.push({
+                            name: obj.name,
+                            price,
+                            location: obj.area.replace(', Kamla Nagar', ''),
+                            type: obj['boys/girls'],
+                            description: obj.description,
+                            amenities: inferAmenities(obj.description),
+                        });
+                    }
+                }
+                return result.filter(p => p.name);
+            }
+            
+            function generateReviews() {
+                const reviews = [];
+                const reviewCount = 5 + Math.floor(Math.random() * 2);
+                let totalRating = 0;
+                const names = ["Rohan", "Priya", "Amit", "Sneha", "Vikram", "Anjali", "Karan"];
+                const comments = {
+                    good: [
+                        "Great place to stay! The owner is very helpful.", "Loved the food and the clean rooms.",
+                        "Excellent location, very close to college.", "Safe and secure environment, highly recommend.",
+                        "Good value for money with all the amenities."
+                    ],
+                    bad: [
+                        "The Wi-Fi is a bit slow sometimes.", "Food could be better, lacks variety.",
+                        "Rooms are smaller than expected.", "Management is not very responsive.",
+                        "A bit overpriced for the facilities offered."
+                    ]
+                };
+    
+                for(let i=0; i < reviewCount; i++) {
+                    const rating = 3 + Math.floor(Math.random() * 3); // 3, 4, or 5 stars
+                    totalRating += rating;
+                    reviews.push({
+                        name: names[Math.floor(Math.random() * names.length)],
+                        rating: rating,
+                        comment: rating > 3 ? comments.good[Math.floor(Math.random() * comments.good.length)] : comments.bad[Math.floor(Math.random() * comments.bad.length)],
+                    });
+                }
+                const averageRating = (totalRating / reviewCount).toFixed(1);
+                return { reviews, rating: averageRating };
+            }
+    
+            function generateMoreData(targetCount, existingData) {
+                const generated = [];
+                const locations = ["Vijay Nagar", "Kamla Nagar", "Hudson Lane", "Shakti Nagar", "Mukherjee Nagar", "GTB Nagar", "University Enclave", "Jawahar Nagar", "Malka Ganj", "Kalyan Vihar"];
+                const types = ["Boys", "Girls", "Coed"];
+                const baseNames = ["Aashiyana", "Student's Villa", "Happy Homes", "Campus Cribs", "North Star PG", "Scholar's Abode", "University Living+", "Cosy Den", "The Graduate Hub"];
+                let currentCount = existingData.length;
+    
+                while (currentCount < targetCount) {
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    const location = locations[Math.floor(Math.random() * locations.length)];
+                    const name = `${baseNames[Math.floor(Math.random() * baseNames.length)]} PG (${type === 'Coed' ? 'Co-ed' : type})`;
+                    const lower = 8000 + Math.floor(Math.random() * 12) * 500;
+                    const higher = lower + Math.floor(Math.random() * 6) * 1000;
+                    const price = { double: lower, single: higher };
+                    if (Math.random() > 0.4) price.triple = Math.round((lower * 0.8) / 100) * 100;
+                    const description = `A well-maintained PG in ${location} for ${type}. Offers a comfortable stay with essential amenities for students.`;
+                    generated.push({ name, price, location, type, description, amenities: inferAmenities(`A PG with ${Math.random() > 0.5 ? 'AC, ' : ''}${Math.random() > 0.5 ? 'food, ' : ''}${Math.random() > 0.5 ? 'laundry, ' : ''}Wi-Fi.`) });
+                    currentCount++;
+                }
+                return generated;
+            }
+    
+            const csvParsedData = parseCSV(csvData);
+            
+            const deDupedData = csvParsedData.reduce((acc, current) => {
+                if (!acc.find(item => item.name.toLowerCase() === current.name.toLowerCase() && item.location.toLowerCase() === current.location.toLowerCase())) {
+                    acc.push(current);
+                }
+                return acc;
+            }, []);
+    
+            const finalPgData = [
+                ...deDupedData,
+                ...generateMoreData(850, deDupedData)
+            ].map(pg => {
+                const { reviews, rating } = generateReviews();
+                return {
+                    ...pg,
+                    rating,
+                    verified: Math.random() < 0.2,
+                    reviews,
+                    image: `https://placehold.co/600x400/${Math.floor(Math.random()*16777215).toString(16)}/ffffff?text=${encodeURIComponent(pg.name.split('/')[0].trim())}&font=inter`
+                }
+            });
+
+            return finalPgData;
+        }
+
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            let pgData = [];
+            let currentPage = 1;
+            const listingsPerPage = 15;
+            
+            // --- FIREBASE REMOVED, LOCAL DATA IS USED ---
+            
+            function showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.textContent = message;
+                toast.className = `toast ${type}`;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.classList.add('show'), 10);
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                    setTimeout(() => document.body.removeChild(toast), 300);
+                }, 4000);
+            }
+
+            const amenityDetails = {
+                wifi: { icon: 'fa-wifi', text: 'Wi-Fi' },
+                ac: { icon: 'fa-snowflake', text: 'AC' },
+                cooler: { icon: 'fa-wind', text: 'Cooler'},
+                food: { icon: 'fa-utensils', text: 'Food' },
+                laundry: { icon: 'fa-shirt', text: 'Laundry' },
+                power_backup: { icon: 'fa-car-battery', text: 'Power Backup' },
+                geyser: { icon: 'fa-temperature-full', text: 'Geyser' },
+                housekeeping: { icon: 'fa-broom', text: 'Housekeeping' },
+                parking: { icon: 'fa-square-parking', text: 'Parking' }
+            };
+
+            const grid = document.getElementById('pg-listings-grid');
+            const resultsCountEl = document.getElementById('results-count');
+            const budgetRange = document.getElementById('budget-range');
+            const budgetValue = document.getElementById('budget-value');
+            const applyFiltersBtn = document.getElementById('apply-filters-btn');
+            const resetFiltersBtn = document.getElementById('reset-filters-btn');
+            const sortByEl = document.getElementById('sort-by');
+            const paginationControls = document.getElementById('pagination-controls');
+            
+            const pgDetailsModal = document.getElementById('pg-details-modal');
+            const pgModalContent = document.getElementById('pg-modal-content');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const reviewModal = document.getElementById('review-modal');
+            const closeReviewModalBtn = document.getElementById('close-review-modal-btn');
+            const reviewForm = document.getElementById('review-form');
+            const addPgModal = document.getElementById('add-pg-modal');
+            const closeAddPgModalBtn = document.getElementById('close-add-pg-modal-btn');
+            const addPgForm = document.getElementById('add-pg-form');
+            const addPgBtnDesktop = document.getElementById('add-pg-btn-desktop');
+            const addPgBtnMobile = document.getElementById('add-pg-btn-mobile');
+
+            function renderPgs(pgs, page = 1) {
+                grid.innerHTML = '';
+                currentPage = page;
+                const start = (page - 1) * listingsPerPage;
+                const end = page * listingsPerPage;
+                const paginatedPgs = pgs.slice(start, end);
+
+                if(paginatedPgs.length === 0 && page === 1) {
+                    grid.innerHTML = `<p class="text-gray-600 md:col-span-2 xl:col-span-3 text-center py-10">No PGs found matching your criteria. Try adjusting your filters.</p>`;
+                }
+                paginatedPgs.forEach(pg => {
+                    const startingPrice = pg.price.triple || pg.price.double || pg.price.single || 0;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col';
+                    card.dataset.pgId = pg.id;
+
+                    const amenitiesOnCard = (pg.amenities || []).slice(0, 3).map(key => `<span class="card-amenity-tag">${amenityDetails[key]?.text || ''}</span>`).join('');
+                    
+                    card.innerHTML = `
+                        <div class="relative">
+                            <img src="${pg.image}" alt="${pg.name}" class="w-full h-48 object-cover">
+                            ${pg.verified ? `<div class="absolute top-3 right-3 verified-badge"><i class="fas fa-check-circle text-xs"></i> Verified</div>` : ''}
+                        </div>
+                        <div class="p-4 flex flex-col flex-grow">
+                            <p class="text-xs text-gray-500 mb-1">${pg.location} • For ${pg.type}</p>
+                            <h3 class="text-lg font-bold mb-2 flex-grow truncate" title="${pg.name}">${pg.name}</h3>
+                            <div class="flex items-center text-sm text-gray-600 mb-3">
+                                <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                <span>${pg.rating}</span>
+                                <span class="mx-2">•</span>
+                                <span>${(pg.reviews || []).length} reviews</span>
+                            </div>
+                            <div class="flex items-center gap-2 mb-4">${amenitiesOnCard}</div>
+                            <p class="text-lg font-semibold text-blue-600 mt-auto">Starts at ₹${startingPrice.toLocaleString()}/month</p>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                resultsCountEl.textContent = pgs.length;
+                setupPagination(pgs, page);
+            }
+            
+            function setupPagination(items, page) {
+                paginationControls.innerHTML = '';
+                const pageCount = Math.ceil(items.length / listingsPerPage);
+                if (pageCount <= 1) return;
+
+                const prevButton = document.createElement('button');
+                prevButton.innerHTML = `<i class="fas fa-arrow-left"></i>`;
+                prevButton.className = 'pagination-btn';
+                prevButton.disabled = page === 1;
+                prevButton.addEventListener('click', () => {
+                    if (currentPage > 1) {
+                        renderPgs(getFilteredAndSortedPgs(), currentPage - 1);
+                    }
+                });
+                paginationControls.appendChild(prevButton);
+
+                const pageInfo = document.createElement('span');
+                pageInfo.textContent = `Page ${page} of ${pageCount}`;
+                pageInfo.className = 'px-4 text-sm font-medium text-gray-700';
+                paginationControls.appendChild(pageInfo);
+
+                const nextButton = document.createElement('button');
+                nextButton.innerHTML = `<i class="fas fa-arrow-right"></i>`;
+                nextButton.className = 'pagination-btn';
+                nextButton.disabled = page === pageCount;
+                nextButton.addEventListener('click', () => {
+                    if (currentPage < pageCount) {
+                        renderPgs(getFilteredAndSortedPgs(), currentPage + 1);
+                    }
+                });
+                paginationControls.appendChild(nextButton);
+            }
+
+
+            function setupDropdown(dropdownId, listContainerId, selectAllId, label, items) {
+                const dropdown = document.getElementById(dropdownId);
+                if (!dropdown) return;
+                const toggle = dropdown.querySelector('.dropdown-toggle');
+                const listContainer = document.getElementById(listContainerId);
+                const selectAllCheckbox = document.getElementById(selectAllId);
+                const dropdownLabel = dropdown.querySelector('.dropdown-label');
+
+                listContainer.innerHTML = '';
+                items.forEach(item => {
+                    listContainer.innerHTML += `<label class="block px-2 py-1 hover:bg-gray-100 rounded"><input type="checkbox" value="${item}" class="mr-2 filter-checkbox"> ${item}</label>`;
+                });
+
+                const checkboxes = listContainer.querySelectorAll('.filter-checkbox');
+
+                toggle.addEventListener('click', () => dropdown.classList.toggle('open'));
+
+                selectAllCheckbox.addEventListener('change', () => {
+                    checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+                    updateLabel();
+                });
+
+                checkboxes.forEach(cb => cb.addEventListener('change', () => {
+                    selectAllCheckbox.checked = [...checkboxes].every(c => c.checked);
+                    updateLabel();
+                }));
+                
+                function updateLabel() {
+                    const checkedCount = [...checkboxes].filter(c => c.checked).length;
+                    if (checkedCount === 0) dropdownLabel.textContent = label;
+                    else if (checkedCount === 1) dropdownLabel.textContent = listContainer.querySelector('input:checked').value;
+                    else if (checkedCount === checkboxes.length) dropdownLabel.textContent = 'All Selected';
+                    else dropdownLabel.textContent = `${checkedCount} Selected`;
+                }
+            }
+
+            function populateFilters() {
+                const locations = [...new Set(pgData.map(p => p.location))].sort();
+                setupDropdown('location-dropdown', 'location-filters-list', 'location-select-all', 'All Locations', locations);
+                
+                const amenities = Object.values(amenityDetails).map(a => a.text);
+                setupDropdown('amenities-dropdown', 'amenities-filters-list', 'amenities-select-all', 'Any Amenities', amenities);
+                
+                const addPgAmenitiesList = document.getElementById('add-pg-amenities-list');
+                addPgAmenitiesList.innerHTML = '';
+                 Object.keys(amenityDetails).forEach(key => {
+                    addPgAmenitiesList.innerHTML += `<label class="flex items-center text-sm"><input type="checkbox" value="${key}" class="mr-2"> ${amenityDetails[key].text}</label>`;
+                });
+            }
+
+            function getFilters() {
+                const budget = parseInt(budgetRange.value);
+                const locations = [...document.querySelectorAll('#location-filters-list input:checked')].map(el => el.value);
+                
+                const amenityTextToKey = Object.fromEntries(Object.entries(amenityDetails).map(([key, {text}]) => [text, key]));
+                const amenities = [...document.querySelectorAll('#amenities-filters-list input:checked')].map(el => amenityTextToKey[el.value]);
+                
+                const pgType = document.querySelector('input[name="pg-type"]:checked').value;
+                const occupancies = [...document.querySelectorAll('#occupancy-filters input:checked')].map(el => el.value);
+
+                return { budget, locations, pgType, occupancies, amenities };
+            }
+
+            function getFilteredAndSortedPgs() {
+                const filters = getFilters();
+                let filteredPgs = [...pgData];
+                
+                if (filters.budget) filteredPgs = filteredPgs.filter(pg => {
+                    const prices = Object.values(pg.price);
+                    return prices.length > 0 ? prices.some(p => p <= filters.budget) : true;
+                });
+                if (filters.locations.length > 0) filteredPgs = filteredPgs.filter(pg => filters.locations.includes(pg.location));
+                if (filters.pgType) filteredPgs = filteredPgs.filter(pg => pg.type === filters.pgType);
+                if (filters.occupancies.length > 0) filteredPgs = filteredPgs.filter(pg => filters.occupancies.some(occ => pg.price && pg.price.hasOwnProperty(occ)));
+                if (filters.amenities.length > 0) filteredPgs = filteredPgs.filter(pg => pg.amenities && filters.amenities.every(am => pg.amenities.includes(am)));
+                
+                const sortBy = sortByEl.value;
+                if (sortBy === 'rating_desc') filteredPgs.sort((a, b) => b.rating - a.rating);
+                else if (sortBy === 'price_asc') filteredPgs.sort((a, b) => (a.price.triple || a.price.double || a.price.single || Infinity) - (b.price.triple || b.price.double || b.price.single || Infinity));
+                else if (sortBy === 'price_desc') filteredPgs.sort((a, b) => (b.price.triple || b.price.double || b.price.single || 0) - (a.price.triple || a.price.double || a.price.single || 0));
+
+                return filteredPgs;
+            }
+
+            function applyAndRenderFilters() {
+                const filteredPgs = getFilteredAndSortedPgs();
+                renderPgs(filteredPgs, 1); // Reset to page 1
+            }
+
+            function resetFilters() {
+                document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
+                document.querySelector('input[name="pg-type"][value=""]').checked = true;
+                budgetRange.value = 30000;
+                budgetValue.textContent = `₹${budgetRange.value}`;
+                sortByEl.value = 'rating_desc';
+
+                document.querySelector('#location-dropdown .dropdown-label').textContent = 'All Locations';
+                document.querySelector('#amenities-dropdown .dropdown-label').textContent = 'Any Amenities';
+                
+                applyAndRenderFilters();
+            }
+            
+            function openModal(modal) {
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.querySelector('.modal-content').classList.remove('scale-95');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeModal(modal) {
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                modal.querySelector('.modal-content').classList.add('scale-95');
+                if (!pgDetailsModal.classList.contains('opacity-0') || !reviewModal.classList.contains('opacity-0')) {} 
+                else { document.body.style.overflow = 'auto'; }
+            }
+
+            function showPgDetails(pgId) {
+                const pg = pgData.find(p => p.id === pgId);
+                if (!pg) return;
+
+                const priceDetails = pg.price && Object.keys(pg.price).length > 0 ? Object.entries(pg.price).map(([type, cost]) => `
+                    <div class="flex justify-between p-3 bg-gray-50 rounded-md">
+                        <span class="capitalize">${type} Sharing</span>
+                        <span class="font-semibold text-blue-600">₹${cost.toLocaleString()}/month</span>
+                    </div>`).join('') : '<p class="text-gray-500">Contact for pricing.</p>';
+
+                const amenitiesDetails = pg.amenities && pg.amenities.length > 0 ? pg.amenities.map(key => `
+                    <div class="amenity-icon">
+                        <i class="fas ${amenityDetails[key]?.icon || 'fa-question-circle'} w-5 text-center text-blue-600"></i>
+                        <span>${amenityDetails[key]?.text || key}</span>
+                    </div>`).join('') : '<p class="text-gray-500">No amenities listed.</p>';
+
+                const reviewsDetails = pg.reviews && pg.reviews.length > 0 ? pg.reviews.map(review => `
+                    <div class="border-t py-4">
+                        <div class="flex items-center mb-1">
+                            <div class="font-semibold">${review.name}</div>
+                            <div class="flex items-center ml-auto">${'<i class="fas fa-star text-yellow-400"></i>'.repeat(review.rating)}${'<i class="far fa-star text-yellow-400"></i>'.repeat(5 - review.rating)}</div>
+                        </div>
+                        <p class="text-gray-600">"${review.comment}"</p>
+                    </div>`).join('') : '<p class="text-gray-500 mt-4">No reviews yet. Be the first to review!</p>';
+
+                pgModalContent.querySelector('div').innerHTML = `
+                    <div class="h-64 md:h-80 bg-cover bg-center" style="background-image: url('${pg.image}')"></div>
+                    <div class="p-6 md:p-8">
+                        <div class="flex flex-col md:flex-row justify-between md:items-center mb-4">
+                            <div>
+                                <h2 class="text-3xl font-bold">${pg.name}</h2>
+                                <p class="text-gray-600">${pg.location} - For ${pg.type}</p>
+                            </div>
+                            <div class="flex items-center mt-2 md:mt-0"><i class="fas fa-star text-yellow-400 mr-2 text-2xl"></i><span class="text-2xl font-bold">${pg.rating}</span><span class="text-gray-500 ml-2">(${(pg.reviews || []).length} reviews)</span></div>
+                        </div>
+                        <div class="mb-6 border-b pb-4"><h3 class="text-xl font-semibold mb-3">Description</h3><p class="text-gray-700">${pg.description || 'No description available.'}</p></div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div><h3 class="text-xl font-semibold mb-3 border-b pb-2">Pricing</h3><div class="space-y-2">${priceDetails}</div><h3 class="text-xl font-semibold mt-6 mb-3 border-b pb-2">Contact</h3><button class="w-full bg-blue-600 text-white py-2 rounded-md font-semibold hover:bg-blue-700">Show Contact Details</button></div>
+                            <div><h3 class="text-xl font-semibold mb-3 border-b pb-2">Amenities</h3><div class="grid grid-cols-2 gap-3">${amenitiesDetails}</div></div>
+                        </div>
+                        <div class="mt-8"><h3 class="text-xl font-semibold mb-3 border-b pb-2">Reviews</h3>${reviewsDetails}<button data-pg-id="${pg.id}" class="write-review-btn mt-6 w-full md:w-auto bg-green-500 text-white py-2 px-6 rounded-md font-semibold hover:bg-green-600">Write a Review</button></div>
+                    </div>`;
+                openModal(pgDetailsModal);
+            }
+            
+            function openReviewForm(pgId) {
+                const pg = pgData.find(p => p.id === pgId);
+                if (!pg) return;
+                document.getElementById('review-pg-name').textContent = pg.name;
+                reviewForm.dataset.pgId = pg.id;
+                reviewForm.reset();
+                setupStarRating(0);
+                openModal(reviewModal);
+            }
+
+            function setupStarRating(initialRating) {
+                const starRatingEl = document.getElementById('star-rating');
+                const ratingValueInput = document.getElementById('rating-value');
+                starRatingEl.innerHTML = '';
+                for (let i = 1; i <= 5; i++) {
+                    const star = document.createElement('i');
+                    star.className = `fas fa-star text-3xl cursor-pointer ${i <= initialRating ? 'text-yellow-400' : 'text-gray-300'}`;
+                    star.dataset.value = i;
+                    starRatingEl.appendChild(star);
+                }
+                starRatingEl.addEventListener('click', e => {
+                    if (e.target.matches('.fa-star')) {
+                        const rating = e.target.dataset.value;
+                        ratingValueInput.value = rating;
+                        updateStars(rating);
+                    }
+                });
+                function updateStars(rating) {
+                     [...starRatingEl.children].forEach(star => {
+                        star.className = `fas fa-star text-3xl cursor-pointer ${star.dataset.value <= rating ? 'text-yellow-400' : 'text-gray-300'}`;
+                    });
+                }
+            }
+
+
+            budgetRange.addEventListener('input', (e) => budgetValue.textContent = `₹${e.target.value}`);
+            applyFiltersBtn.addEventListener('click', applyAndRenderFilters);
+            resetFiltersBtn.addEventListener('click', resetFilters);
+            sortByEl.addEventListener('change', applyAndRenderFilters);
+            grid.addEventListener('click', (e) => {
+                const card = e.target.closest('[data-pg-id]');
+                if (card) showPgDetails(card.dataset.pgId);
+            });
+            closeModalBtn.addEventListener('click', () => closeModal(pgDetailsModal));
+            closeReviewModalBtn.addEventListener('click', () => closeModal(reviewModal));
+            pgDetailsModal.addEventListener('click', (e) => {
+                if (e.target === pgDetailsModal) closeModal(pgDetailsModal);
+                if(e.target.matches('.write-review-btn')) {
+                    const pgId = e.target.dataset.pgId;
+                    closeModal(pgDetailsModal);
+                    setTimeout(() => openReviewForm(pgId), 250); 
+                }
+            });
+            reviewModal.addEventListener('click', e => { if (e.target === reviewModal) closeModal(reviewModal); });
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.filter-dropdown')) {
+                    document.querySelectorAll('.filter-dropdown').forEach(d => d.classList.remove('open'));
+                }
+            });
+
+            reviewForm.addEventListener('submit', async e => {
+                e.preventDefault();
+                const pgId = e.target.dataset.pgId;
+                const name = document.getElementById('reviewer-name').value;
+                const rating = parseInt(document.getElementById('rating-value').value);
+                const comment = document.getElementById('review-comment').value;
+                if (rating === 0) { showToast('Please select a star rating.', 'error'); return; }
+                const pgRef = pgData.find(p => p.id === pgId);
+                if (!pgRef) { showToast('Could not find PG to review.', 'error'); return; }
+                const newReview = { name, rating, comment };
+                if (!pgRef.reviews) pgRef.reviews = [];
+                pgRef.reviews.push(newReview);
+                pgRef.rating = (pgRef.reviews.reduce((sum, r) => sum + r.rating, 0) / pgRef.reviews.length).toFixed(1);
+                applyAndRenderFilters();
+                closeModal(reviewModal);
+                showToast("Review submitted for this session. It won't be saved permanently.", 'info');
+            });
+            
+            document.getElementById('mobile-menu-button').addEventListener('click', () => {
+                document.getElementById('mobile-menu').classList.toggle('hidden');
+            });
+
+            const openAddPgModal = () => openModal(addPgModal);
+            addPgBtnDesktop.addEventListener('click', openAddPgModal);
+            addPgBtnMobile.addEventListener('click', openAddPgModal);
+            closeAddPgModalBtn.addEventListener('click', () => closeModal(addPgModal));
+            addPgModal.addEventListener('click', (e) => { if(e.target === addPgModal) closeModal(addPgModal); });
+
+            addPgForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('pg-name').value;
+                const location = document.getElementById('pg-location').value;
+                const type = document.querySelector('input[name="add-pg-type"]:checked').value;
+                const price = {};
+                const priceSingle = document.getElementById('price-single').value;
+                if (priceSingle) price.single = parseInt(priceSingle);
+                const priceDouble = document.getElementById('price-double').value;
+                if (priceDouble) price.double = parseInt(priceDouble);
+                const priceTriple = document.getElementById('price-triple').value;
+                if (priceTriple) price.triple = parseInt(priceTriple);
+                if (Object.keys(price).length === 0) { showToast('Please enter at least one price.', 'error'); return; }
+                const amenities = [...document.querySelectorAll('#add-pg-amenities-list input:checked')].map(el => el.value);
+                const {reviews, rating} = generateReviews();
+                const newPg = { 
+                    id: `local-${Date.now()}`,
+                    name, location, type, price, amenities, verified: false, rating, reviews,
+                    image: `https://placehold.co/600x400/7f8c8d/ffffff?text=${name.replace(/\s/g, '+')}`, 
+                    description: "A newly added PG." 
+                };
+                pgData.unshift(newPg);
+                applyAndRenderFilters();
+                closeModal(addPgModal);
+                addPgForm.reset();
+                showToast("PG added for this session. It won't be saved permanently.", 'info');
+
+            });
+
+            // Load local data
+            pgData = getInitialData().map((pg, index) => ({...pg, id: `pg-${index}`}));
+            populateFilters();
+            applyAndRenderFilters();
+        });
+    </script>
+</body>
+</html>
+
